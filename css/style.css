@@ -544,3 +544,7 @@ main > section[class] {
 .page-hero .tagline { font-size: clamp(18px, 2.4vw, 22px); }
 
 .product .button { margin-top: 4px; }
+
+/* ---------- coloring books with no story (11 Dec 2026) ---------- */
+.more-heading { margin-top: 72px; }
+.more-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 210px)); justify-content: center; }
