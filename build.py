@@ -3,7 +3,7 @@
 import os, base64, json
 
 SITE = "https://alorakanebooks.com/"
-CSSV = 3
+CSSV = 4
 
 # Flip to True on the day the site goes live at alorakanebooks.com and rebuild.
 # While False every page carries a noindex tag and robots.txt blocks crawlers,
@@ -13,7 +13,7 @@ PUBLISHED = True
 
 YOUTUBE = "https://www.youtube.com/@MidnightCrownStories"
 SOCIAL_CARD = "assets/social-card.jpg"   # 1200x630, built from the crown avatar
-BUILT = "2026-11-16"                    # sitemap lastmod; bump when content changes
+BUILT = "2026-12-11"                    # sitemap lastmod; bump when content changes
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
  '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
@@ -30,6 +30,20 @@ SHELVES = [
 # ---------------------------------------------------------------- the stories
 
 STORIES = [
+    {
+        "slug": "omega",
+        "name": "The Omega Who Refused",
+        "kicker": "Story eight &middot; Medieval",
+        "hook": "No one refuses the Wolf King&rsquo;s summons. Kyrene did.",
+        "blurb": "Kyrene is the only omega ever to say no to the Wolf King, so he rides to her ragged border "
+                 "village to collect her himself. What he does not know is that behind the orphanage fence, "
+                 "a small girl with his eyes has waited six years for the mother who only comes on wash days.",
+        "art_alt": "A dark haired king in a silver circlet stands behind a red haired woman with a long braid, candles burning beside them",
+        "thumb_alt": "The Omega Who Refused the Wolf King thumbnail",
+        "video": {"title": "The Omega Who Refused the Wolf King", "url": "https://youtu.be/-WPDdIJ-11w", "status": "Live"},
+        "book": {"url": None, "status": "Planned", "cover": None},
+        "coloring": {"url": None, "status": "Planned", "cover": None},
+    },
     {
         "slug": "new-years",
         "name": "The New Year&rsquo;s Date",
@@ -140,6 +154,53 @@ STORIES = [
         "coloring": {"url": None, "status": "Planned", "cover": None},
     },
 ]
+
+# ---------------------------------------------------------------- coloring books with no story
+
+# Alora's coloring books that are not drawn from a YouTube story. They show on the
+# coloring-books shelf (under "More coloring books") and in a small band on the
+# front page. To add one: put its cover in assets/covers (600 wide, JPG), add a
+# block here, rebuild.
+MORE_COLORING = [
+    {
+        "title": "Enchanted Underwater Worlds",
+        "line": "Trace and color &middot; 35 pictures",
+        "cover": "enchanted-underwater-coloring.jpg",
+        "alt": "Cover of Enchanted Underwater Worlds, a purple octopus painting a seashell at an easel",
+        "url": "https://www.amazon.com/dp/B0HVN3ZL5G",
+        "digital_url": "https://www.etsy.com/listing/4637963118/ocean-trace-and-color-printable-coloring",
+    },
+    {
+        "title": "Gothic Elegance",
+        "line": "Monochrome &middot; 50 designs",
+        "cover": "gothic-elegance-coloring.jpg",
+        "alt": "Cover of Gothic Elegance, a gothic woman half dotted and half filled in black, framed by red roses",
+        "url": "https://www.amazon.com/dp/B0HT53JVMQ",
+        "digital_url": "https://www.etsy.com/listing/4627238296/gothic-monochrome-coloring-book-50-dot",
+    },
+]
+
+MORE_INTRO = ("Not every coloring book comes from a story. These are for anyone who wants a quiet hour "
+              "with a pen: one you trace and color, one you fill with a single black pen.")
+
+def more_tile(m):
+    return f'''        <article class="product">
+          <div class="p-cover tall"><img src="assets/covers/{m["cover"]}" alt="{m["alt"]}" loading="lazy"></div>
+          <h3>{m["title"]}</h3>
+          <p class="p-line">{m["line"]}</p>
+          <div class="purchase-buttons">
+            <a class="button gold" href="{m["url"]}" target="_blank" rel="noopener">Buy on Amazon</a>
+            <a class="button etsy" href="{m["digital_url"]}" target="_blank" rel="noopener">Digital on Etsy</a>
+          </div>
+        </article>'''
+
+def more_block(heading_tag="h2"):
+    if not MORE_COLORING:
+        return ""
+    return (f'\n      <{heading_tag} class="more-heading">More coloring books</{heading_tag}>\n'
+            f'      <p class="section-intro">{MORE_INTRO}</p>\n'
+            '      <div class="product-grid more-grid">\n\n' + "\n\n".join(more_tile(m) for m in MORE_COLORING) +
+            '\n\n      </div>\n')
 
 ICONS = {
  "video": '<svg class="way-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5a1 1 0 0 1 1.52-.85l13 7.5a1 1 0 0 1 0 1.7l-13 7.5A1 1 0 0 1 4 19.5z"/></svg>',
@@ -287,9 +348,11 @@ def story_card(s):
         way_row("book", "Read the book",
                 b["status"].lower() if not b["url"] else b.get("note", "on Amazon"), b["url"],
                 same_tab=b.get("same_tab", False)),
-        way_row("coloring", "Color it",
-                c["status"].lower() if not c["url"] else "coloring book on Amazon", c["url"], c.get("digital_url")),
     ]
+    # Color it row only when a coloring book is actually live (owner, 11 Dec 2026:
+    # no "planned" coloring lines; it comes back by itself once url is set).
+    if c["url"]:
+        rows.append(way_row("coloring", "Color it", "coloring book on Amazon", c["url"], c.get("digital_url")))
     return f'''        <article class="story-card">
           <div class="story-art">
             <img src="assets/stories/{art_file}" alt="{s["art_alt"]}" width="{w}" height="{h}"{lazy}>
@@ -398,7 +461,9 @@ def build_home():
 '''
     h += shelf_bar("all") + "\n\n      <div class=\"story-list\">\n\n"
     h += "\n\n".join(story_card(s) for s in STORIES)
-    h += "\n\n      </div>\n    </section>\n"
+    h += "\n\n      </div>\n"
+    h += more_block("h2")
+    h += "    </section>\n"
     h += NEWSLETTER + FOOTER.replace("</body>", SIGNUP_JS + "</body>")
     return h
 
@@ -447,8 +512,8 @@ SHELF_COPY = {
  "coloring": ("Coloring books",
               "Story coloring books drawn from the stories. Every picture has a caption, so the romance unfolds as you color.",
               "The first coloring book is being drawn now.",
-              "Printable alpha king and werewolf romance coloring books by Alora C. Kane, drawn "
-              "from the Midnight Crown stories. Paperbacks on Amazon and digital editions on Etsy."),
+              "Alpha king and werewolf romance story coloring books by Alora C. Kane, plus a monochrome "
+              "gothic book and an ocean trace and color book. Paperbacks on Amazon, digital editions on Etsy."),
  "book": ("Books",
           "The books of the stories, where rather more happens.",
           "The first book is being written now.",
@@ -480,6 +545,8 @@ def build_shelf(filename, kind):
         h += '      <div class="product-grid">\n\n'
         h += "\n\n".join(tile(s, kind) for s in live)
         h += '\n\n      </div>\n'
+        if kind == "coloring":
+            h += more_block("h2")
     else:
         h += f'''      <div class="shelf-empty">
         <p>{nothing}</p>
